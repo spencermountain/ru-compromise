@@ -45,14 +45,14 @@ test('match:', function (t) {
     ['Мама мыла раму', '#Noun #PastTense #Noun'], //mama washed the window-frame
     ['Она сказала правду', '#Pronoun #PastTense #Noun'], //she told the truth
     ['Мы жили в Москве', '#Pronoun #PastTense #Preposition #ProperNoun'], //we lived in moscow
-    ['Вчера я купил новый телефон', '#Adverb #Pronoun #PastTense #Adjective #Noun'], //yesterday i bought a new phone
+    ['Вчера я купил новый телефон', '#Date #Pronoun #PastTense #Adjective #Noun'], //yesterday i bought a new phone
 
     // imperative
     ['Не забудь купить хлеб', '#Negative #Imperative #Infinitive #Noun'], //don't forget to buy bread
     ['Помогите мне', '#Imperative #Pronoun'], //help me
 
     // future
-    ['Завтра будет дождь', '#Adverb #Copula #Noun'], //tomorrow will be rain
+    ['Завтра будет дождь', '#Date #Copula #Noun'], //tomorrow will be rain
     ['Я буду читать', '#Pronoun #FutureTense #FutureTense'], //i will read
     ['Он скажет правду', '#Pronoun #FutureTense #Noun'], //perfective non-past is future
 

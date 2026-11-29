@@ -21,7 +21,7 @@ const femOblique = /[ыие]$/
 const prepCase = /(е|ии)$/
 
 // stems that are (almost) always an adjective - 'советской', 'греческой', 'деревянной', 'звёздной'
-const adjStem = /([^аеёиоуыэюя]ской|ческой|цкой|нной|[бвгджзклмпрстфхцчшщь]ной)$/
+const adjStem = /([^аеёиоуыэюя]ской|ческой|цкой|нной|[бвгджзклмпрстфхцчшщь]ной|[ая]ной|[ое]вой)$/
 const nounStem = /^(сосн|волн|десн|казн|блесн|копн|бездн|княжн)ой$/
 // soft participles and superlatives - 'работающей', 'бывшей', 'ближайшей', 'искренней', 'вчерашней'
 const softAdj = /([а-яё]{3}[аяую]щей|[а-яё]{2}[вд]шей|[ае]йшей|нней|[яр]ашней|ешней)$/
@@ -31,6 +31,17 @@ const hasPunct = /[,;:.!?()«»"—–]/
 const isNoun = function (term) {
   return term.tags.has('Noun') && !term.tags.has('Pronoun')
 }
+
+// is this the instrumental of a noun that we know? - 'страной' is 'страна', 'головой' is 'голова'
+const isNounCase = function (str, lexicon) {
+  const stem = str.slice(0, -2)
+  return ['а', 'я'].some(end => {
+    const found = lexicon[stem + end]
+    return found !== undefined && [].concat(found).some(tag => /Noun$/.test(tag))
+  })
+}
+// a masculine noun, in the nominative - 'шарф', 'чай', 'день'
+const mascNoun = /[бвгджзклмнпрстфхцчшщйь]$/
 
 // is this unknown word an adjective, for the noun after it?
 const isAdjective = function (str, before, noun) {
@@ -53,7 +64,7 @@ const isAdjective = function (str, before, noun) {
     if (softAdj.test(str)) {
       return femOblique.test(next) || (femInstr.test(next) && !proper)
     }
-    // 'в рыжей шубе' - but not 'у друзей семьи'
+    // 'в рыжей шубе' - but not 'у друзей семьи', 'у ключей квартиры'
     return noGenitive.includes(before) && prepCase.test(next)
   }
   // 'в деревянном доме' - but 'с домом', 'над столом'
@@ -63,18 +74,44 @@ const isAdjective = function (str, before, noun) {
   return false
 }
 
+// the same ending - 'крупной торговой', 'рыжей пушистой'
+const sameCase = (a, b) => /(ой|ей)$/.test(a) ? /(ой|ей)$/.test(b) : a.slice(-2) === b.slice(-2)
+
 // look at the neighbours of a word that had no tag, and fell-back to a noun
 const adjectiveContext = function (terms, i, world) {
   const term = terms[i]
-  const noun = terms[i + 1]
-  if (!noun || !isNoun(noun) || noun.normal.length < 3 || hasPunct.test(term.post)) {
+  const lexicon = world.model.one.lexicon
+  if (hasPunct.test(term.post) || (/(ой|ей)$/.test(term.normal) && isNounCase(term.normal, lexicon))) {
+    return null
+  }
+  // step over the adjectives that agree with it - 'в [крупной] торговой компании'
+  let n = i + 1
+  while (terms[n] && terms[n].tags.has('Adjective') && !hasPunct.test(terms[n].post) && sameCase(term.normal, terms[n].normal)) {
+    n += 1
+  }
+  const noun = terms[n]
+  if (!noun || !isNoun(noun) || noun.normal.length < 3) {
     return null
   }
   let before = ''
-  if (terms[i - 1] && terms[i - 1].tags.has('Preposition') && !hasPunct.test(terms[i - 1].post)) {
-    before = terms[i - 1].normal
+  let k = i - 1
+  // ..and back, to the preposition - 'в большой [торговой] компании'
+  while (k >= 0 && terms[k].tags.has('Adjective') && !hasPunct.test(terms[k].post) && sameCase(term.normal, terms[k].normal)) {
+    k -= 1
   }
-  if (isAdjective(term.normal, before, noun)) {
+  const chained = k < i - 1
+  if (terms[k] && terms[k].tags.has('Preposition') && !hasPunct.test(terms[k].post)) {
+    before = terms[k].normal
+  }
+  // 'тарелку горячей [гречневой] каши' - an adjective before it, and a noun after it
+  let found = chained && n === i + 1 && /(ой|ей|ом|ем)$/.test(term.normal) && (femOblique.test(noun.normal) || femInstr.test(noun.normal) || prepCase.test(noun.normal))
+  // '[шерстяной] шарф' - the nominative, before a masculine noun
+  if (!found && n === i + 1 && before === '' && term.normal.endsWith('ой') && adjStem.test(term.normal) && !nounStem.test(term.normal)) {
+    const prev = terms[i - 1]
+    const free = !prev || hasPunct.test(prev.post) || !prev.tags.has('Preposition')
+    found = free && mascNoun.test(noun.normal) && !noun.tags.has('ProperNoun')
+  }
+  if (found || isAdjective(term.normal, before, noun)) {
     world.methods.one.setTag([term], 'Adjective', world, false, '3-adjective-context')
     term.confidence = 0.6
     return true

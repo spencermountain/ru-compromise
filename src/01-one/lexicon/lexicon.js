@@ -2,13 +2,13 @@ import lexData from './_data.js'
 import { unpack } from 'efrt'
 import methods from './methods/index.js'
 import model from './methods/models.js'
-import misc from './misc.js'
+import misc, { substantiveForms, commonNouns } from './misc.js'
 import { properNouns } from 'compromise/shared'
 import { lexicon as numbers } from '../../03-three/numbers/data.js'
 
 const { toPresent, toPast, toImperative, toGerund } = methods.verb
 // case-forms of our adjectives that are more often a noun - 'со злом', 'с долгом', 'золотом'
-const nounLike = new Set(['добром', 'злом', 'долгом', 'золотом', 'правом', 'теплом'])
+const nounLike = new Set(['добром', 'злом', 'долгом', 'золотом', 'правом', 'теплом', 'сыром', 'мелом', 'мелком'])
 const perfective = model.perfective || {}
 const lexicon = {}
 // our adjectives are kept apart, for the tagger - see below
@@ -22,9 +22,14 @@ const personMap = {
   secondPlural: 'SecondPersonPlural',
   thirdPlural: 'ThirdPersonPlural',
 }
+// every form of our verbs, for finding a prefixed one - 'разносит' is 'раз' + 'носит'
+const verbForms = {}
 const addWords = function (obj, tag, lex, extraMap) {
   Object.keys(obj).forEach(k => {
     const w = obj[k]
+    if (w && !verbForms[w]) {
+      verbForms[w] = extraMap && extraMap[k] ? [tag, extraMap[k]] : [tag]
+    }
     if (w && !lex[w]) {
       const tags = [tag]
       if (extraMap && extraMap[k]) {
@@ -51,6 +56,8 @@ Object.keys(lexData).forEach(tag => {
     }
     // add conjugations for our verbs
     if (tag === 'Infinitive') {
+      // 'вынести' is 'вы' + 'нести'
+      verbForms[w] = verbForms[w] || ['Infinitive']
       // perfective verbs' non-past conjugation is semantically future - 'скажу' = 'i will say'
       const tense = perfective[w] === true ? 'FutureTense' : 'PresentTense'
       addWords(toPresent(w), tense, lexicon, personMap)
@@ -75,6 +82,10 @@ Object.keys(numbers).forEach(w => {
 // hand-curated entries win over generated ones
 Object.keys(misc).forEach(w => {
   lexicon[w] = misc[w]
+})
+// ..but these are only a backstop
+commonNouns.forEach(w => {
+  lexicon[w] = lexicon[w] || 'Noun'
 })
 
 // russian text often spells 'ё' as 'е' - add spelling-variants (идёшь → идешь)
@@ -104,6 +115,53 @@ adjectives.forEach(w => {
   })
 })
 
+// the short forms of a '-ный' adjective - 'полезна', 'полезны' - and its comparative - 'полезнее', 'быстрее'
+// (not the short forms of the others - 'дороги' is 'roads', 'мелки' is 'chalks')
+const comparativeForms = {}
+adjectives.forEach(w => {
+  const found = w.match(/^([а-яё]{3,})(ый|ой)$/)
+  if (!found || /[гкхжчшщ]$/.test(found[1])) {
+    return
+  }
+  const stem = found[1]
+  const forms = [stem + 'ее', stem + 'ей']
+  forms.forEach(form => {
+    const plain = form.replace(/ё/g, 'е')
+    if (!lexicon[form] && !adjectiveForms[form]) {
+      comparativeForms[form] = true
+    }
+    if (!lexicon[plain] && !adjectiveForms[plain]) {
+      comparativeForms[plain] = true
+    }
+  })
+  if (found[2] === 'ый' && /[^аеёиоуыэюя]н$/.test(stem)) {
+    ;[stem + 'а', stem + 'ы'].forEach(form => {
+      const plain = form.replace(/ё/g, 'е')
+      if (!lexicon[form] && !lexicon[plain]) {
+        adjectiveForms[form] = true
+        adjectiveForms[plain] = true
+      }
+    })
+  }
+})
+
+// the adverb of an adjective is its short neuter form - 'жаркий' → 'жарко', 'холодный' → 'холодно'
+// (a '-ский' adjective has none - 'русский' → 'по-русски')
+const nounAdverb = new Set(['зло', 'золото', 'добро', 'право', 'судно', 'полотно', 'дно', 'лево'])
+const adverbForms = {}
+adjectives.forEach(w => {
+  const found = w.match(/^([а-яё]{2,}[^сц]к|[а-яё]{2,}[гх])ий$/) || w.match(/^([а-яё]{3,})(?:ый|ой)$/)
+  if (!found) {
+    return
+  }
+  const adverb = found[1] + 'о'
+  const plain = adverb.replace(/ё/g, 'е')
+  if (!nounAdverb.has(plain)) {
+    adverbForms[adverb] = true
+    adverbForms[plain] = true
+  }
+})
+
 // console.log(lexicon['бежать'])
 // latin-script names of people and places, shared by every language - our own words win
 Object.keys(properNouns).forEach(tag => {
@@ -112,5 +170,5 @@ Object.keys(properNouns).forEach(tag => {
   })
 })
 
-export { adjectiveForms }
+export { adjectiveForms, adverbForms, verbForms, substantiveForms, comparativeForms }
 export default lexicon
