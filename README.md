@@ -56,6 +56,14 @@ doc.match('#Verb').out('array')
 // [ 'забудь' ]
 ```
 
+### Документация
+
+- [Введение](./docs/index.md)
+- [Набор тегов](./docs/tagset.md)
+- [Синтаксис шаблонов](./docs/match.md)
+- [API](./docs/api.md)
+- [Участие в разработке](./docs/contributing.md)
+
 ### Спряжение
 ```js
 let doc = nlp('говорить')
@@ -129,6 +137,35 @@ doc = nlp('она читает книгу')
 doc.verbs().toFutureTense()
 doc.text()
 // 'она будет читать книгу'
+```
+
+### Числа
+```js
+let doc = nlp('у меня сорок рублей')
+doc.numbers().get()
+// [40]
+doc.numbers().minus(50)
+doc.text()
+// 'у меня минус десять рублей'
+
+doc = nlp('у меня двадцать пять рублей')
+doc.numbers().toNumber()
+doc.text()
+// 'у меня 25 рублей'
+
+// падеж сохраняется
+doc = nlp('она пришла с пятью друзьями')
+doc.numbers().add(1)
+doc.text()
+// 'она пришла с шестью друзьями'
+
+doc = nlp('в 2026-м году')
+doc.numbers().toText()
+doc.text()
+// 'в две тысячи двадцать шестом году'
+
+nlp('цена 5 000 рублей, скидка 2,5%').numbers().get()
+// [5000, 2.5]
 ```
 
 <!-- spacer -->
@@ -269,7 +306,6 @@ _(match methods use the [match-syntax](https://docs.compromise.cool/compromise-m
 _(these methods are on the main `nlp` object)_
 
 - **[nlp.tokenize(str)](https://observablehq.com/@spencermountain/compromise-tokenization)** - parse text without running POS-tagging
-- **[nlp.lazy(str, match)](https://observablehq.com/@spencermountain/compromise-performance)** - scan through a text with minimal analysis
 - **[nlp.plugin({})](https://observablehq.com/@spencermountain/compromise-constructor-methods)** - mix in a compromise-plugin
 - **[nlp.parseMatch(str)](https://observablehq.com/@spencermountain/compromise-constructor-methods)** - pre-parse any match statements into json
 - **[nlp.world()](https://observablehq.com/@spencermountain/compromise-constructor-methods)** - grab or change library internals
@@ -300,23 +336,6 @@ _(these methods are on the main `nlp` object)_
 
 
 <!-- 
-
-### Los Números
-puede analizar números escritos o numéricos
-```js
-let doc = nlp('tengo cuarenta dolares')
-doc.numbers().minus(50)
-doc.text()
-// tengo moins diez dolares
-```
-
-<div align="right">
-  <a href="https://docs.compromise.cool/compromise-numbers">number docs</a>
-</div>
-<div align="center">
-  <img height="50px" src="https://user-images.githubusercontent.com/399657/68221814-05ed1680-ffb8-11e9-8b6b-c7528d163871.png"/>
-</div>
-<img height="30px" src="https://user-images.githubusercontent.com/399657/68221862-17ceb980-ffb8-11e9-87d4-7b30b6488f16.png"/>
 
 ### Lematización
 puede conjugar la raíz de las palabras

@@ -1,4 +1,5 @@
 import contractions from './contractions.js'
+import abbreviations from './abbreviations.js'
 
 const killUnicode = function (str) {
   // а́ е́ и́ о́ у́ ы́ э́ ю́ я́ - strip stress-marks (combining acute/grave accents)
@@ -16,6 +17,9 @@ export default {
     world.methods.one.killUnicode = killUnicode
 
     world.model.one.contractions = contractions
+
+    // our own abbreviations, for the sentence-parser
+    world.model.one.abbreviations = { ...abbreviations }
 
     // 'que' -> 'quebec'
     delete world.model.one.lexicon.que
