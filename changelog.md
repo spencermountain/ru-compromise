@@ -1,4 +1,4 @@
-### Unreleased
+### 0.1.0 [Nov 2026]
 
 - **[new]** - number parser - `.numbers()` / `.values()`, with `.get()`, `.parse()`, `.json()`, `.toNumber()`, `.toText()`, `.toCardinal()`, `.toOrdinal()`, `.set()`, `.add()`, `.subtract()`, `.increment()`, `.decrement()`, `.isEqual()`, `.greaterThan()`, `.lessThan()`, `.between()`, `.isOrdinal()`, `.isCardinal()`, `.units()`
 - **[new]** - numbers are understood, and written, in every case and gender ('пяти', 'пятью', 'двадцать одна', 'двумястами') - changes keep the case ('с пятью' + 1 → 'с шестью')

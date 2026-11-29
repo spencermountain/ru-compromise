@@ -1,6 +1,6 @@
 {
   "name": "ru-compromise",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "description": "скромная библиотека обработки естественного языка на русском языке",
   "license": "MIT",
   "repository": "github:nlp-compromise/ru-compromise",
